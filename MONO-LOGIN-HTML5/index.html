@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="eng">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM_LOGIN // 极客终端</title>
+    <style>
+        :root {
+            --primary-color: #ffffff;
+            --bg-color: #050505;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            font-family: var(--font-mono);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1000px;
+        }
+
+        #matrix-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; opacity: 0.3;
+        }
+
+        .crt-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 100;
+            animation: flicker 0.15s infinite;
+        }
+
+        .login-container {
+            position: relative;
+            z-index: 10;
+            width: 400px;
+            padding: 40px;
+            background: rgba(10, 10, 10, 0.8);
+            border: 1px solid var(--primary-color);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            transform: skewX(-2deg);
+            transition: all 0.3s ease;
+        }
+
+        .login-container:hover {
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.2);
+            border-color: #fff;
+        }
+
+        .corner {
+            position: absolute;
+            width: 10px; height: 10px;
+            border: 2px solid #fff;
+            transition: all 0.3s ease;
+        }
+        .tl { top: -2px; left: -2px; border-bottom: none; border-right: none; }
+        .tr { top: -2px; right: -2px; border-bottom: none; border-left: none; }
+        .bl { bottom: -2px; left: -2px; border-top: none; border-right: none; }
+        .br { bottom: -2px; right: -2px; border-top: none; border-left: none; }
+
+        .login-container:hover .corner { width: 20px; height: 20px; }
+
+        h2 {
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 40px;
+            position: relative;
+            font-size: 24px;
+        }
+
+        .glitch { position: relative; color: #fff; }
+
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+        }
+
+        .glitch::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+
+        .glitch::after {
+            left: -2px;
+            text-shadow: -1px 0 #00fff9;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 1s infinite linear alternate-reverse;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px 0;
+            font-size: 16px;
+            color: #fff;
+            font-family: var(--font-mono);
+            border: none;
+            border-bottom: 1px solid #333;
+            outline: none;
+            background: transparent;
+            transition: border-color 0.3s;
+        }
+
+        .input-group label {
+            position: absolute;
+            top: 10px; left: 0;
+            font-size: 14px;
+            color: #666;
+            pointer-events: none;
+            transition: 0.3s ease all;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-group input:focus,
+        .input-group input:valid { border-bottom: 1px solid #fff; }
+
+        .input-group input:focus ~ label,
+        .input-group input:valid ~ label {
+            top: -20px;
+            font-size: 12px;
+            color: #fff;
+            text-shadow: 0 0 5px #fff;
+        }
+
+        .input-highlight {
+            position: absolute;
+            bottom: 0; left: -100%;
+            width: 100%; height: 2px;
+            background: #fff;
+            transition: 0.4s;
+        }
+
+        .input-group input:focus ~ .input-highlight { left: 0; }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #fff;
+            color: #000;
+            border: none;
+            font-family: var(--font-mono);
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #000;
+            color: #fff;
+            border: 1px solid #fff;
+            box-shadow: 0 0 15px #fff;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+            transition: 0.5s;
+        }
+
+        button:hover::before { left: 100%; }
+
+        .status-bar {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .blink { animation: blinker 1s linear infinite; }
+
+        @keyframes flicker { 0% { opacity: 0.9; } 50% { opacity: 0.95; } 100% { opacity: 0.9; } }
+        @keyframes blinker { 50% { opacity: 0; } }
+        @keyframes glitch-anim {
+            0% { clip: rect(12px, 9999px, 52px, 0); }
+            20% { clip: rect(65px, 9999px, 10px, 0); }
+            40% { clip: rect(22px, 9999px, 80px, 0); }
+            60% { clip: rect(90px, 9999px, 10px, 0); }
+            80% { clip: rect(5px, 9999px, 60px, 0); }
+            100% { clip: rect(30px, 9999px, 70px, 0); }
+        }
+        @keyframes glitch-anim2 {
+            0% { clip: rect(60px, 9999px, 10px, 0); }
+            20% { clip: rect(10px, 9999px, 80px, 0); }
+            40% { clip: rect(90px, 9999px, 20px, 0); }
+            60% { clip: rect(15px, 9999px, 60px, 0); }
+            80% { clip: rect(40px, 9999px, 30px, 0); }
+            100% { clip: rect(70px, 9999px, 5px, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-bg"></canvas>
+    <div class="crt-overlay"></div>
+
+    <div class="login-container">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <h2 class="glitch" data-text="SYSTEM_LOGIN">SYSTEM_LOGIN</h2>
+
+        <form>
+            <div class="input-group">
+                <input type="text" required>
+                <label>Username_ID</label>
+                <div class="input-highlight"></div>
+            </div>
+
+            <div class="input-group">
+                <input type="password" required>
+                <label>Access_Key</label>
+                <div class="input-highlight"></div>
+            </div>
+
+            <button type="submit">INITIATE_CONNECTION</button>
+        </form>
+
+        <div class="status-bar">
+            <span id="status-text">STATUS: IDLE</span>
+            <span class="blink">_</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const chars = '01010101 アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+        const charArray = chars.split('');
+
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+
+        const drops = [];
+        for (let i = 0; i < columns; i++) {
+            drops[i] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#FFF';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = charArray[Math.floor(Math.random() * charArray.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 35);
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        const btn = document.querySelector('button');
+        const statusText = document.getElementById('status-text');
+        const inputs = document.querySelectorAll('input');
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            statusText.innerText = "STATUS: ENCRYPTING...";
+            statusText.style.color = "#fff";
+            btn.innerText = "PROCESSING...";
+            
+            let count = 0;
+            const interval = setInterval(() => {
+                count++;
+                const hex = Math.floor(Math.random() * 16777215).toString(16);
+                btn.innerText = `0x${hex.toUpperCase()}`;
+                
+                if(count > 10) {
+                    clearInterval(interval);
+                    btn.innerText = "ACCESS GRANTED";
+                    btn.style.background = "#fff";
+                    btn.style.color = "#000";
+                    statusText.innerText = "STATUS: CONNECTED";
+                }
+            }, 100);
+        });
+
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                statusText.innerText = "STATUS: INPUT_DETECTED";
+            });
+            input.addEventListener('blur', () => {
+                statusText.innerText = "STATUS: IDLE";
+            });
+        });
+    </script>
+</body>
+</html>
